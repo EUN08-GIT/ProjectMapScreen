@@ -13,41 +13,81 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.naver.maps.geometry.LatLng
+import com.naver.maps.map.CameraPosition
+import com.naver.maps.map.compose.ExperimentalNaverMapApi
+import com.naver.maps.map.compose.Marker
+import com.naver.maps.map.compose.NaverMap
+import com.naver.maps.map.compose.rememberCameraPositionState
+import com.naver.maps.map.overlay.OverlayImage
+import com.naver.maps.map.compose.MarkerState
 
-// --- 실제 UI를 그리는 부분 ---
+
+// --- NaverMap 관련 API는 실험적 기능이므로 OptIn 어노테이션이 필요합니다. ---
+@OptIn(ExperimentalNaverMapApi::class)
 @Composable
 fun MapScreen(modifier: Modifier = Modifier) {
-    // Scaffold를 사용해 상단바와 본문(content)을 명확하게 분리합니다.
+    // Scaffold를 사용해 상단바와 본문을 분리합니다.
     Scaffold(
         topBar = { MapTopAppBar() }, // 상단바 UI
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        // 본문 내용 (지도, 정보창 등)
-        // it.calculateTopPadding() 만큼 상단바 높이를 제외하고 아래에 배치됩니다.
+        // --- 지도와 지도 위의 UI 요소들을 담는 컨테이너 ---
         Box(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(Color(0xFFE8F5F4)) // 지도 대신 임시 배경색
         ) {
-            // "현재 위치 기준" 칩
-            CurrentLocationChip(
+            // --- 1. 실제 네이버 지도 ---
+            NaverMap(
+                modifier = Modifier.matchParentSize(), // Box를 꽉 채웁니다.
+                // 초기 카메라 위치 설정 (예시: 서울 시청)
+                cameraPositionState = rememberCameraPositionState {
+                    position = CameraPosition(LatLng(37.5666102, 126.9783881), 14.0)
+                }
+            ) {
+                // --- 2. 지도 위에 표시될 마커들 ---
+                // TODO: 이 부분은 나중에 서버에서 받아온 데이터 목록으로 반복문을 돌려 생성해야 합니다.
+                // 예시 마커 1: 서울 시청
+                Marker(
+                    state = MarkerState(position = LatLng(37.5666102, 126.9783881)),
+                    icon = OverlayImage.fromResource(R.drawable.icon),
+                    onClick = {
+                        // TODO: 마커 클릭 시 동작 (정보창 띄우기, BottomSheet 상태 변경 등)
+                        println("마커 1 클릭됨")
+                        true
+                    }
+                )
+
+                // 예시 마커 2: 광화문
+                Marker(
+                    state = MarkerState(position = LatLng(37.5715, 126.9769)),
+                    icon = OverlayImage.fromResource(R.drawable.icon),
+                    onClick = {
+                        println("마커 2 클릭됨")
+                        true
+                    }
+                )
+            }
+
+            // --- 3. 지도 위에 떠 있어야 하는 UI (칩 등) ---
+            // zIndex를 사용해 지도(기본 zIndex=0f)보다 위에 표시되도록 합니다.
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-            )
-
-            // 지도 위의 약국 정보 아이템 (예시 1개)
-            MapPharmacyItem(
-                modifier = Modifier.align(Alignment.Center) // 중앙에 배치 (위치는 나중에 실제 좌표로 계산)
-            )
-
-            // TODO: 여기에 실제 지도와 다른 위치 아이템들을 추가해야 합니다.
-            // 예시: GoogleMap(), 다른 MapPharmacyItem() 등
+                    .matchParentSize()
+                    .zIndex(1f) // zIndex가 높을수록 더 위에 보입니다.
+            ) {
+                CurrentLocationChip(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(16.dp)
+                )
+                // TODO: 나중에 BottomSheet을 구현하면 이 Box 안에 함께 배치됩니다.
+            }
         }
     }
 }
@@ -56,7 +96,6 @@ fun MapScreen(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapTopAppBar() {
-    // CenterAlignedTopAppBar를 사용하면 제목("지도")을 쉽게 가운데 정렬할 수 있습니다.
     CenterAlignedTopAppBar(
         title = {
             Text(
@@ -65,14 +104,14 @@ fun MapTopAppBar() {
                 fontSize = 18.sp
             )
         },
-        // 뒤로가기 버튼 등 (피그마 디자인에는 화살표가 있습니다)
+        // 뒤로가기 버튼. 아이콘이 없다면 이 부분을 주석 처리하세요.
         navigationIcon = {
-            IconButton(onClick = { /* TODO: 뒤로가기 동작 */ }) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_back), // 뒤로가기 아이콘 필요
-                    contentDescription = "뒤로가기"
-                )
-            }
+            // IconButton(onClick = { /* TODO: 뒤로가기 동작 */ }) {
+            //     Icon(
+            //         painter = painterResource(id = R.drawable.ic_arrow_back), // 이 아이콘이 drawable에 있어야 함
+            //         contentDescription = "뒤로가기"
+            //     )
+            // }
         },
         // 병원, 약국 선택 칩
         actions = {
@@ -124,7 +163,7 @@ fun CurrentLocationChip(modifier: Modifier = Modifier) {
     }
 }
 
-// --- 지도 위의 약국 정보 아이템 UI ---
+// --- 지도 위의 약국 정보 아이템 UI (마커 모양을 커스텀할 때 사용 가능) ---
 @Composable
 fun MapPharmacyItem(modifier: Modifier = Modifier) {
     Column(
@@ -173,4 +212,13 @@ fun MapPharmacyItem(modifier: Modifier = Modifier) {
     }
 }
 
-
+// --- 미리보기 ---
+@Preview(showBackground = true)
+@Composable
+private fun MapScreenPreview() {
+    // 미리보기에서는 네이버 지도가 보이지 않을 수 있습니다.
+    // 이는 정상이며, 실제 에뮬레이터에서 확인해야 합니다.
+    MaterialTheme { // 실제 프로젝트의 테마 이름(MyRythmTheme)으로 변경하면 더 좋습니다.
+        MapScreen()
+    }
+}
